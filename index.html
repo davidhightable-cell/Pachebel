@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canon de Pachelbel - Onde de Résonance</title>
+    <style>
+        :root {
+            --bg-color: #050b14;
+            --primary: #38bdf8;
+            --text: #f1f5f9;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(56, 189, 248, 0.2);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #111827 0%, var(--bg-color) 100%);
+            color: var(--text);
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* En-tête */
+        .top-bar {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 40px;
+            box-sizing: border-box;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .stats {
+            font-size: 0.85rem;
+            color: rgba(56, 189, 248, 0.6);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .btn-small {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: var(--primary);
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-left: 5px;
+            border-radius: 6px;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-small.active, .btn-small:hover {
+            background: var(--primary);
+            color: var(--bg-color);
+        }
+
+        /* Interface Principale */
+        #interface {
+            text-align: center;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 60px;
+        }
+
+        h1 {
+            font-weight: 200;
+            letter-spacing: 6px;
+            margin-bottom: 10px;
+            color: var(--primary);
+            text-transform: uppercase;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+        }
+
+        /* Modal V2 - Test de Profilage */
+        #v2-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 11, 20, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            text-align: left;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: var(--primary);
+            letter-spacing: 2px;
+            font-weight: 300;
+        }
+
+        .question-block {
+            margin-bottom: 20px;
+        }
+
+        .question-block p {
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass-border);
+            color: var(--primary);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        /* Métronome */
+        #metronome-track {
+            width: 80%;
+            height: 1px;
+            background: rgba(56, 189, 248, 0.3);
+            margin: 40px auto;
+            position: relative;
+        }
+
+        #ball {
+            width: 16px;
+            height: 16px;
+            background: var(--primary);
+            border-radius: 50%;
+            position: absolute;
+            top: -7.5px;
+            left: 0;
+            box-shadow: 0 0 25px var(--primary);
+            transition: left 2.5s linear;
+        }
+
+        /* Respiration */
+        #breathing-circle {
+            width: 200px;
+            height: 200px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            margin: 40px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 5s ease-in-out, box-shadow 5s ease-in-out;
+            backdrop-filter: blur(4px);
+        }
+
+        #breath-text {
+            font-size: 1rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--primary);
+        }
+
+        #cycle-counter {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 8px;
+            letter-spacing: 1px;
+        }
+
+        /* Mantras */
+        #phrase-display {
+            height: 80px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            font-weight: 300;
+            margin: 30px auto;
+            max-width: 600px;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            color: #e2e8f0;
+        }
+
+        /* Contrôles */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .main-btn {
+            padding: 12px 35px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 30px;
+            cursor: pointer;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .main-btn:hover {
+            background: var(--primary);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+
+        #muteBtn { display: none; }
+
+        /* Vidéo */
+        #video-container {
+            margin-top: 40px;
+            opacity: 0.4;
+            transition: opacity 0.5s;
+        }
+
+        #video-container:hover { opacity: 1; }
+        
+        iframe {
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="stats" id="status-text">432 Hz | 0.1 Hz VFC</div>
+        <div>
+            <button class="btn-small" id="v2Btn">Calibrage V2</button>
+            <button class="btn-small active" onclick="setLanguage('fr')">FR</button>
+            <button class="btn-small" onclick="setLanguage('en')">EN</button>
+        </div>
+    </div>
+
+    <div id="interface">
+        <h1 id="main-title">Canon de Pachelbel</h1>
+        <div class="subtitle" id="sub-title">ONDE DE RÉSONANCE & CRÉATION</div>
+        
+        <div class="controls">
+            <button class="main-btn" id="startBtn">Initialiser la session</button>
+            <button class="main-btn" id="muteBtn">Couper le synthé</button>
+        </div>
+
+        <div id="metronome-track">
+            <div id="ball"></div>
+        </div>
+
+        <div id="breathing-circle">
+            <span id="breath-text">Prêt</span>
+            <span id="cycle-counter">0 / 18</span>
+        </div>
+
+        <div id="phrase-display">...</div>
+
+        <div id="video-container">
+            <p id="video-label" style="font-size: 0.75rem; margin-bottom: 15px; color: #64748b; letter-spacing: 2px;">SUPPORT ORCHESTRAL (432 Hz)</p>
+            <iframe width="380" height="214" src="https://www.youtube.com/embed/d70cm1ReUXI" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <div id="v2-modal">
+        <div class="modal-content">
+            <h2>Test de Profilage V2</h2>
+            <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 25px;">Calibrage du système pour adapter la pédagogie et l'énergie créatrice.</p>
+            
+            <div class="question-block">
+                <p>1. Comment ton système réagit-il face au chaos ?</p>
+                <select id="q1">
+                    <option value="analyse">Je structure et j'analyse la logique</option>
+                    <option value="action">Je passe à l'action immédiate</option>
+                    <option value="recul">Je prends du recul pour observer l'ensemble</option>
+                </select>
+            </div>
+
+            <div class="question-block">
+                <p>2. Quel est le carburant de ta Création ?</p>
+                <select id="q2">
+                    <option value="intuition">L'intuition et l'énergie fluide</option>
+                    <option value="methode">La méthode et le processus strict</option>
+                    <option value="vision">La vision à long terme du projet final</option>
+                </select>
+            </div>
+
+            <button class="main-btn" id="submitV2" style="width: 100%; margin-top: 15px;">Valider mon système</button>
+        </div>
+    </div>
+
+<script>
+    const content = {
+        fr: {
+            title: "Canon de Pachelbel",
+            subtitle: "ONDE DE RÉSONANCE & CRÉATION",
+            start: "Initialiser la session",
+            mute: "Couper le synthé",
+            unmute: "Activer le synthé",
+            ready: "Prêt",
+            inspir: "Inspirer",
+            expir: "Expirer",
+            video: "SUPPORT ORCHESTRAL (432 HZ)",
+            success: "Système nerveux synchronisé. Prêt pour la Création.",
+            phrases: [
+                "Nous sommes des participants au projet de la Création, l'œuvre nous traverse.",
+                "La plus grande victoire est de continuer à planter des graines, même dans la tempête.",
+                "L'énergie créatrice circule dans le calme absolu de ton souffle.",
+                "Ta sérénité est le socle sur lequel aucune peine ne s'inscrit.",
+                "Chaque cycle de respiration construit ton propre sanctuaire intérieur."
+            ]
+        },
+        en: {
+            title: "Pachelbel's Canon",
+            subtitle: "RESONANCE WAVE & CREATION",
+            start: "Initialize Session",
+            mute: "Mute Synth",
+            unmute: "Unmute Synth",
+            ready: "Ready",
+            inspir: "Inhale",
+            expir: "Exhale",
+            video: "ORCHESTRAL SUPPORT (432 HZ)",
+            success: "Nervous system synchronized. Ready for Creation.",
+            phrases: [
+                "We are participants in the project of Creation, the work flows through us.",
+                "The greatest victory is to keep planting seeds, even in the storm.",
+                "Creative energy flows in the absolute calm of your breath.",
+                "Your serenity is the foundation upon which no sorrow is written.",
+                "Each breathing cycle builds your own inner sanctuary."
+            ]
+        }
+    };
+
+    let currentLang = 'fr';
+    // Fréquences exactes en 432 Hz
+    const notes = [288.33, 216.00, 242.45, 181.64, 192.43, 144.16, 192.43, 216.00];
+    let audioCtx, phraseIdx = 0, isRunning = false, isMuted = false;
+    let mainGainNode;
+    let cyclesCompleted = 0;
+
+    // Gestion de la Langue
+    function setLanguage(lang) {
+        currentLang = lang;
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.innerText.toLowerCase() === lang);
+        });
+        
+        document.getElementById('main-title').innerText = content[lang].title;
+        document.getElementById('sub-title').innerText = content[lang].subtitle;
+        document.getElementById('startBtn').innerText = content[lang].start;
+        document.getElementById('muteBtn').innerText = isMuted ? content[lang].unmute : content[lang].mute;
+        document.getElementById('video-label').innerText = content[lang].video;
+        if(!isRunning) document.getElementById('breath-text').innerText = content[lang].ready;
+    }
+
+    // Gestion du Test V2
+    const v2Modal = document.getElementById('v2-modal');
+    document.getElementById('v2Btn').addEventListener('click', () => { v2Modal.style.display = 'flex'; });
+    
+    document.getElementById('submitV2').addEventListener('click', () => {
+        const q1 = document.getElementById('q1').value;
+        const q2 = document.getElementById('q2').value;
+        v2Modal.style.display = 'none';
+        
+        // Adaptation de la pédagogie/mantra selon le système de l'utilisateur
+        let customPhrase = "";
+        if(q1 === 'analyse' && q2 === 'methode') customPhrase = "Ton système est calibré. La structure est ta force de Création.";
+        else if (q2 === 'intuition') customPhrase = "Ton système est calibré. Laisse le flux guider ton œuvre.";
+        else customPhrase = "Ton profil est intégré. Garde la vision claire sur chaque cycle.";
+        
+        content.fr.phrases.unshift(customPhrase);
+        content.en.phrases.unshift("System calibrated. Trust your creative process.");
+        
+        const pDiv = document.getElementById('phrase-display');
+        pDiv.style.opacity = 0;
+        setTimeout(() => {
+            pDiv.innerText = content[currentLang].phrases[0];
+            pDiv.style.color = "var(--primary)";
+            pDiv.style.opacity = 1;
+        }, 500);
+    });
+
+    // Moteur Audio et Animation
+    document.getElementById('startBtn').addEventListener('click', () => {
+        if (!isRunning) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            mainGainNode = audioCtx.createGain();
+            mainGainNode.connect(audioCtx.destination);
+            
+            startLoop();
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('muteBtn').style.display = 'inline-block';
+            isRunning = true;
+        }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+        isMuted = !isMuted;
+        mainGainNode.gain.value = isMuted ? 0 : 1;
+        document.getElementById('muteBtn').innerText = isMuted ? content[currentLang].unmute : content[currentLang].mute;
+    });
+
+    function playNote(freq, time) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        
+        noteGain.gain.setValueAtTime(0, time);
+        noteGain.gain.linearRampToValueAtTime(0.15, time + 0.5);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, time + 2.4);
+        
+        osc.connect(noteGain);
+        noteGain.connect(mainGainNode);
+        
+        osc.start(time);
+        osc.stop(time + 2.5);
+    }
+
+    function startLoop() {
+        let beat = 0;
+        setInterval(() => {
+            const now = audioCtx.currentTime;
+            playNote(notes[beat % 8], now);
+
+            if (beat % 2 === 0) {
+                const isInspir = (beat / 2) % 2 === 0;
+                
+                // Balancier
+                document.getElementById('ball').style.left = isInspir ? "100%" : "0%";
+                
+                // Respiration
+                const circle = document.getElementById('breathing-circle');
+                circle.style.transform = isInspir ? "scale(1.4)" : "scale(1.0)";
+                circle.style.boxShadow = isInspir ? "0 0 40px rgba(56, 189, 248, 0.3)" : "none";
+                document.getElementById('breath-text').innerText = isInspir ? content[currentLang].inspir : content[currentLang].expir;
+                
+                // Compteur
+                if (!isInspir && beat > 0) {
+                    cyclesCompleted++;
+                    document.getElementById('cycle-counter').innerText = `${cyclesCompleted} / 18`;
+                    
+                    if (cyclesCompleted === 18) {
+                        const pDiv = document.getElementById('phrase-display');
+                        pDiv.style.opacity = 0;
+                        setTimeout(() => {
+                            pDiv.style.color = "#38bdf8";
+                            pDiv.style.fontWeight = "bold";
+                            pDiv.innerText = content[currentLang].success;
+                            pDiv.style.opacity = 1;
+                        }, 1000);
+                    }
+                }
+
+                // Affichage des phrases
+                if (beat % 4 === 0 && cyclesCompleted < 18) {
+                    const pDiv = document.getElementById('phrase-display');
+                    pDiv.style.opacity = 0;
+                    setTimeout(() => {
+                        const langPhrases = content[currentLang].phrases;
+                        pDiv.style.color = "#e2e8f0"; // Reset color
+                        pDiv.innerText = langPhrases[phraseIdx % langPhrases.length];
+                        pDiv.style.opacity = 1;
+                        phraseIdx++;
+                    }, 1000);
+                }
+            }
+            beat++;
+        }, 2500);
+    }
+</script>
+</body>
+</html>
